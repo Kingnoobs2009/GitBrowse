@@ -1,3 +1,11 @@
+# راهنمای فورک
+
+- **Browse the Web** یک نسخه از صفحهٔ عمومی در Artifacts می‌گذارد. ذخیرهٔ نشست و کوکی در گیت غیرفعال است. آدرس‌های دارای توکن و صفحات شخصی وارد نکنید.
+- **Download from url** برای لینک مستقیم است. نشانی‌ها را با فاصله جدا کنید. خروجی در پوشهٔ عمومی downloads ذخیره می‌شود. رمز اختیاری آرشیو را فقط در Secret با نام `ARCHIVE_PASSWORD` قرار دهید.
+- **Telegram public post attachments** فقط رسانه‌هایی را می‌گیرد که در نمایش عمومی همان پست موجودند. فایل‌ها در Artifacts هفت روز می‌مانند. بخش‌های شماره‌دار را به‌ترتیب شماره به هم متصل کنید.
+
+راهنمای قدیمی زیر مربوط به پروژهٔ مبدأ است. برای سه مورد بالا، ملاک رفتار این فورک توضیحات همین بخش است.
+
 # GitBrowse
 
 **English:** For the English version of this README and the workflows guide, see [docs/english.md](docs/english.md) — [README (English)](docs/english.md#readme-english) · [Workflows guide (English)](docs/english.md#repository-github-actions-guide-english).

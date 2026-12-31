@@ -1355,14 +1355,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--navigation-timeout-ms", type=int, default=int(os.getenv("NAVIGATION_TIMEOUT_MS", "60000")))
     parser.add_argument("--max-response-body-mb", type=float, default=float(os.getenv("MAX_RESPONSE_BODY_MB", "2")))
     parser.add_argument("--max-asset-size-mb", type=float, default=float(os.getenv("MAX_ASSET_SIZE_MB", "25")))
-    parser.add_argument("--save-response-bodies", dest="save_response_bodies", action="store_true", default=env_bool("SAVE_RESPONSE_BODIES", True))
+    parser.add_argument("--save-response-bodies", dest="save_response_bodies", action="store_true", default=env_bool("SAVE_RESPONSE_BODIES", False))
     parser.add_argument("--no-save-response-bodies", dest="save_response_bodies", action="store_false")
-    parser.add_argument("--persist-session", dest="persist_session", action="store_true", default=env_bool("PERSIST_SESSION", True))
+    parser.add_argument("--persist-session", dest="persist_session", action="store_true", default=env_bool("PERSIST_SESSION", False))
     parser.add_argument("--no-persist-session", dest="persist_session", action="store_false")
     parser.add_argument("--auto-scroll", dest="auto_scroll", action="store_true", default=env_bool("AUTO_SCROLL", True))
     parser.add_argument("--no-auto-scroll", dest="auto_scroll", action="store_false")
     parser.add_argument("--include-videos", dest="include_videos", action="store_true", default=env_bool("INCLUDE_VIDEOS", False))
-    parser.add_argument("--redact-sensitive", dest="redact_sensitive", action="store_true", default=env_bool("REDACT_SENSITIVE", False))
+    parser.add_argument("--redact-sensitive", dest="redact_sensitive", action="store_true", default=env_bool("REDACT_SENSITIVE", True))
     parser.add_argument("--proxy-mode", default=os.getenv("PROXY_MODE", "none"), help="none/manual/fastest-from-file/rank-from-file/random-from-file")
     parser.add_argument("--proxy-server", default=os.getenv("PROXY_SERVER", ""), help="Manual proxy server, e.g. http://1.2.3.4:8080 or socks5://host:1080")
     parser.add_argument("--proxy-username", default=os.getenv("PROXY_USERNAME", ""), help="Manual proxy username, if needed")
@@ -1411,6 +1411,9 @@ def main() -> int:
         return 2
 
     requested_url = normalize_url(args.url)
+    target = urlparse(requested_url)
+    if target.scheme not in ("http", "https") or not target.hostname or target.username or target.password:
+        raise ValueError("Expected an HTTP(S) page without credentials")
     output_root = Path(args.output_root)
     output_dir, domain, slug, stamp = make_output_dir(output_root, requested_url)
     source_dir = output_dir / "source"
@@ -1473,7 +1476,7 @@ def main() -> int:
         context_kwargs: Dict[str, Any] = {
             "viewport": {"width": 1365, "height": 900},
             "user_agent": USER_AGENT,
-            "ignore_https_errors": True,
+            "ignore_https_errors": False,
             "accept_downloads": True,
             "java_script_enabled": True,
         }
@@ -1523,7 +1526,9 @@ def main() -> int:
         page.on("download", on_download)
 
         try:
-            page.goto(requested_url, wait_until="domcontentloaded", timeout=args.navigation_timeout_ms)
+            navigation = page.goto(requested_url, wait_until="domcontentloaded", timeout=args.navigation_timeout_ms)
+            if navigation is None or navigation.status >= 400:
+                raise RuntimeError(f"Page request failed ({navigation.status if navigation else 'no response'})")
             try:
                 page.wait_for_load_state("networkidle", timeout=15000)
             except Exception:
